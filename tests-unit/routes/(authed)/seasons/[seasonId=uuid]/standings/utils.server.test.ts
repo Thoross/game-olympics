@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { positionToPoints } from '$lib/server/utils.server'
 import {
+  buildGameStandings,
   buildStandings,
   countGamesChosen,
   type RawSession,
@@ -223,5 +224,47 @@ describe('buildStandings last_positions', () => {
     ]
     const [standing] = buildStandings(sessions, null)
     expect(standing.last_positions).toEqual([1, 0]) // newest 1st, older 0 (unknown)
+  })
+})
+
+// ─── buildGameStandings ──────────────────────────────────────────────────────
+
+describe('buildGameStandings', () => {
+  const play = (id: string, game: string, players: RawSession['player_sessions']) => ({
+    ...makeSession(id, players, game),
+    game_name: game.toUpperCase(),
+  })
+
+  it('ranks each game separately, most-played first, with per-game multipliers', () => {
+    const sessions = [
+      play('s-1', 'b', [ps(bob, 9, 1), ps(alice, 5, 2)]),
+      play('s-2', 'a', [ps(alice, 9, 1), ps(bob, 5, 2)]),
+      play('s-3', 'a', [ps(alice, 9, 1), ps(bob, 5, 2)]),
+    ]
+    const result = buildGameStandings(sessions, [1, 2])
+    expect(
+      result.map((g) => [g.game_name, g.rows.map((r) => [r.player_name, r.standings_points])]),
+    ).toEqual([
+      [
+        'A',
+        [
+          ['Alice', 12],
+          ['Bob', 9],
+        ],
+      ], // 4 + 4×2, 3 + 3×2
+      [
+        'B',
+        [
+          ['Bob', 4],
+          ['Alice', 3],
+        ],
+      ],
+    ])
+  })
+
+  it('omits sessions without a game and games without players', () => {
+    expect(
+      buildGameStandings([play('s-1', '', [ps(alice, 1, 1)]), play('s-2', 'a', null)], null),
+    ).toEqual([])
   })
 })

@@ -106,3 +106,27 @@ export function buildStandings(
       .sort((a, b) => b.standings_points - a.standings_points || b.avg_score - a.avg_score)
   )
 }
+
+export type GameStandings = {
+  game_id: string
+  game_name: string
+  rows: PlayerStanding[]
+}
+
+/**
+ * Standings within each game, most-played game first. Multipliers count plays per
+ * game, so a player's points here add up to their points in the season standings.
+ */
+export function buildGameStandings(
+  sessions: (RawSession & { game_name: string })[],
+  multipliers: number[] | null,
+): GameStandings[] {
+  return [...Map.groupBy(sessions, (s) => s.game_id).entries()]
+    .sort(([, a], [, b]) => b.length - a.length)
+    .map(([game_id, plays]) => ({
+      game_id,
+      game_name: plays[0].game_name,
+      rows: buildStandings(plays, multipliers),
+    }))
+    .filter((g) => g.game_id && g.rows.length > 0)
+}

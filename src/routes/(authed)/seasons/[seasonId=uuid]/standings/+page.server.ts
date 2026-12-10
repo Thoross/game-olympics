@@ -1,5 +1,5 @@
 import type { ServerLoad } from '@sveltejs/kit'
-import { buildStandings, countGamesChosen } from './utils.server.js'
+import { buildGameStandings, buildStandings, countGamesChosen } from './utils.server.js'
 
 export const load: ServerLoad = async ({ params, locals, parent }) => {
   const { multipliers } = await parent()
@@ -11,7 +11,7 @@ export const load: ServerLoad = async ({ params, locals, parent }) => {
         `
         session_id,
         session_date_played,
-        games ( game_id ),
+        games ( game_id, game_name ),
         player_sessions (
           player_session_score,
           player_session_position,
@@ -38,6 +38,7 @@ export const load: ServerLoad = async ({ params, locals, parent }) => {
     return {
       session_id: s.session_id,
       game_id: game?.game_id ?? '',
+      game_name: game?.game_name ?? '',
       session_date_played: s.session_date_played,
       player_sessions: s.player_sessions,
     }
@@ -54,5 +55,5 @@ export const load: ServerLoad = async ({ params, locals, parent }) => {
     games_chosen: gamesChosen.get(s.player_id) ?? 0,
   }))
 
-  return { standings }
+  return { standings, gameStandings: buildGameStandings(sessions, multipliers) }
 }
